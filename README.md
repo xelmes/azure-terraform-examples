@@ -1,0 +1,40 @@
+# Azure Terraform examples
+
+Small, working Terraform examples for common Azure security and FinOps setups. Each folder is a standalone root module: copy it, fill in the variables, run `terraform apply`.
+
+| Example | What it builds |
+| --- | --- |
+| [key-vault-private-endpoint](key-vault-private-endpoint/) | Key Vault with public access disabled, Azure RBAC, purge protection, a private endpoint, the `privatelink.vaultcore.azure.net` private DNS zone and diagnostic logs sent to Log Analytics. |
+| [budget-alerts](budget-alerts/) | Monthly subscription budget with alerts on actual and forecasted spend, delivered by e-mail through an action group. |
+
+## Requirements
+
+- Terraform 1.6 or later
+- AzureRM provider 4.x (`~> 4.42`)
+- An Azure subscription and a signed-in identity (`az login`, or a service principal or managed identity through the usual `ARM_*` environment variables)
+
+Since AzureRM 4.0, the provider needs a subscription ID. Set it with `export ARM_SUBSCRIPTION_ID=<your-subscription-id>` or with `subscription_id` in the provider block.
+
+## Usage
+
+```sh
+cd key-vault-private-endpoint
+cp terraform.tfvars.example terraform.tfvars   # then edit the values
+terraform init
+terraform plan
+terraform apply
+```
+
+These examples use local state to stay short. For real environments, configure a remote backend (for example an Azure Storage account) before you apply.
+
+## CI
+
+The [validate workflow](.github/workflows/validate.yml) runs `terraform fmt -check` and `terraform validate` on every example. It uses `terraform init -backend=false` and needs no Azure credentials.
+
+## License
+
+[MIT](LICENSE)
+
+---
+
+Made by XELMES, Azure, DevOps and FinOps consulting · https://xelmes.com/en/
