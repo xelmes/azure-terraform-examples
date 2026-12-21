@@ -14,6 +14,17 @@ variable "tags" {
   default     = {}
 }
 
+variable "scope_type" {
+  description = "What scope_id points to: subscription or resource_group."
+  type        = string
+  default     = "subscription"
+
+  validation {
+    condition     = contains(["subscription", "resource_group"], var.scope_type)
+    error_message = "scope_type must be subscription or resource_group."
+  }
+}
+
 variable "scope_id" {
   description = "ID of the subscription (/subscriptions/<id>) or resource group (/subscriptions/<id>/resourceGroups/<name>) the budget watches."
   type        = string

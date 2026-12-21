@@ -17,9 +17,6 @@ locals {
     vm                = cidrsubnet(var.spoke_address_space, 2, 2)
   }
 
-  # Azure Firewall always takes the fourth address of its subnet. Known at plan time, so the spoke route table count works on a first apply.
-  firewall_private_ip = cidrhost(local.hub_subnets.firewall, 4)
-
   zones = module.private_dns_zones.ids
 }
 
@@ -154,7 +151,8 @@ module "spoke" {
     }
   }
 
-  firewall_private_ip    = local.firewall_private_ip
+  firewall_private_ip    = module.hub.firewall_private_ip
+  route_to_firewall      = true
   use_firewall_dns_proxy = true
 
   hub_vnet_id             = module.hub.vnet_id
@@ -278,8 +276,8 @@ module "budget" {
   resource_group_name = azurerm_resource_group.spoke.name
   tags                = module.naming.tags
 
-  # Built from known values: the module picks the scope type at plan time.
-  scope_id   = "/subscriptions/${data.azurerm_client_config.current.subscription_id}/resourceGroups/${azurerm_resource_group.spoke.name}"
+  scope_type = "resource_group"
+  scope_id   = azurerm_resource_group.spoke.id
   amount     = var.budget_amount
   start_date = var.budget_start_date
 

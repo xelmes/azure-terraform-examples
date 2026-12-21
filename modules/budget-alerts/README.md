@@ -23,7 +23,7 @@ module "budget" {
 }
 ```
 
-For a resource group budget, pass the resource group ID in `scope_id`.
+For a resource group budget, set `scope_type = "resource_group"` and pass the resource group ID in `scope_id`.
 
 ## Main variables
 
@@ -31,6 +31,7 @@ For a resource group budget, pass the resource group ID in `scope_id`.
 | --- | --- | --- |
 | `name` | Budget name, the action group is `ag-<name>` | required |
 | `resource_group_name` | Resource group of the action group | required |
+| `scope_type` | `subscription` or `resource_group` | `"subscription"` |
 | `scope_id` | Subscription ID or resource group ID | required |
 | `amount` | Amount per period, in the billing currency | required |
 | `start_date` | First day of a month, for example `2027-01-01T00:00:00Z` | required |

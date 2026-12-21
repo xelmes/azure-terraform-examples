@@ -70,9 +70,15 @@ variable "subnets" {
 }
 
 variable "firewall_private_ip" {
-  description = "Private IP of the hub firewall. When set, a route table sends 0.0.0.0/0 to it from every subnet."
+  description = "Private IP of the hub firewall. Used by route_to_firewall and use_firewall_dns_proxy."
   type        = string
   default     = null
+}
+
+variable "route_to_firewall" {
+  description = "Create a route table that sends 0.0.0.0/0 from every subnet to the hub firewall. Needs firewall_private_ip."
+  type        = bool
+  default     = false
 }
 
 variable "use_firewall_dns_proxy" {

@@ -1,5 +1,6 @@
 locals {
-  route_table_enabled = var.firewall_private_ip != null
+  # A plain bool, so the plan works even when the firewall IP is only known after apply.
+  route_table_enabled = var.route_to_firewall
 }
 
 resource "azurerm_virtual_network" "this" {
@@ -15,6 +16,10 @@ resource "azurerm_virtual_network" "this" {
     precondition {
       condition     = !var.use_firewall_dns_proxy || var.firewall_private_ip != null
       error_message = "use_firewall_dns_proxy needs firewall_private_ip."
+    }
+    precondition {
+      condition     = !var.route_to_firewall || var.firewall_private_ip != null
+      error_message = "route_to_firewall needs firewall_private_ip."
     }
   }
 }

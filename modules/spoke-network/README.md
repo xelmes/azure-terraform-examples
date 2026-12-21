@@ -37,6 +37,7 @@ module "spoke" {
   }
 
   firewall_private_ip    = module.hub.firewall_private_ip
+  route_to_firewall      = true
   use_firewall_dns_proxy = true
 
   hub_vnet_id             = module.hub.vnet_id
@@ -53,7 +54,8 @@ module "spoke" {
 | --- | --- | --- |
 | `address_space` | Address space of the spoke VNet. | required |
 | `subnets` | Map of subnet name to prefixes, `service_endpoints`, `private_endpoint_network_policies`, `default_outbound_access_enabled`, `delegation` and `nsg_rules`. | required |
-| `firewall_private_ip` | Hub firewall IP. When set, every subnet routes `0.0.0.0/0` to it. | `null` |
+| `firewall_private_ip` | Hub firewall IP, used by `route_to_firewall` and `use_firewall_dns_proxy`. | `null` |
+| `route_to_firewall` | Route `0.0.0.0/0` from every subnet to the firewall. | `false` |
 | `use_firewall_dns_proxy` | Point the VNet DNS servers to the firewall DNS proxy. | `false` |
 | `hub_vnet_id`, `hub_vnet_name`, `hub_resource_group_name` | Hub VNet to peer with. | required |
 | `use_remote_gateways` | Use the hub gateway (and allow gateway transit on the hub side). | `false` |

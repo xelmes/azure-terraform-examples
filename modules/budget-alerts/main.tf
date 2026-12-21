@@ -1,5 +1,6 @@
 locals {
-  is_resource_group = can(regex("(?i)/resourceGroups/[^/]+$", var.scope_id))
+  # Chosen from a plain variable, so the plan works even when scope_id is only known after apply.
+  is_resource_group = var.scope_type == "resource_group"
 
   notifications = concat(
     [for t in var.actual_thresholds : { threshold = t, type = "Actual" }],
