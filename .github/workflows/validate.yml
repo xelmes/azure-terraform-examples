@@ -9,20 +9,37 @@ permissions:
   contents: read
 
 jobs:
-  terraform:
+  fmt:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        example: [key-vault-private-endpoint, budget-alerts]
-    defaults:
-      run:
-        working-directory: ${{ matrix.example }}
+    outputs:
+      dirs: ${{ steps.dirs.outputs.dirs }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "~1.6"
       - run: terraform fmt -check -recursive
-      - run: terraform init -backend=false
+      # Every folder under modules/ and examples/ gets its own validate job.
+      - id: dirs
+        run: |
+          dirs=$(find modules examples -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | jq -R . | jq -sc .)
+          echo "dirs=$dirs" >> "$GITHUB_OUTPUT"
+
+  validate:
+    needs: fmt
+    if: needs.fmt.outputs.dirs != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJson(needs.fmt.outputs.dirs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.6"
+      - run: terraform init -backend=false -input=false
       - run: terraform validate
