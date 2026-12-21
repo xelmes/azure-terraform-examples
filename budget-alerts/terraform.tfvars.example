@@ -1,0 +1,16 @@
+location            = "westeurope"
+resource_group_name = "rg-budget-alerts-example"
+
+budget_name   = "budget-monthly"
+budget_amount = 1000
+start_date    = "2027-01-01T00:00:00Z"
+
+alert_emails = ["finops@example.com"]
+
+actual_thresholds     = [80, 100]
+forecasted_thresholds = [100]
+
+tags = {
+  environment = "example"
+  managed_by  = "terraform"
+}
