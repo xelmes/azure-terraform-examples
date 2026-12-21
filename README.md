@@ -4,7 +4,7 @@ Small, working Terraform examples for common Azure security and FinOps setups. E
 
 | Example | What it builds |
 | --- | --- |
-| [key-vault-private-endpoint](key-vault-private-endpoint/) | Key Vault with public access disabled, Azure RBAC, purge protection, a private endpoint, the `privatelink.vaultcore.azure.net` private DNS zone and diagnostic logs sent to Log Analytics. |
+| [modules/key-vault](modules/key-vault/) | Key Vault module: public access off, Azure RBAC, purge protection, optional private endpoint and diagnostics. |
 | [budget-alerts](budget-alerts/) | Monthly subscription budget with alerts on actual and forecasted spend, delivered by e-mail through an action group. |
 
 ## Requirements
@@ -18,7 +18,7 @@ Since AzureRM 4.0, the provider needs a subscription ID. Set it with `export ARM
 ## Usage
 
 ```sh
-cd key-vault-private-endpoint
+cd budget-alerts
 cp terraform.tfvars.example terraform.tfvars   # then edit the values
 terraform init
 terraform plan
