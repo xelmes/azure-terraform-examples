@@ -1,0 +1,13 @@
+location            = "westeurope"
+resource_group_name = "rg-kv-private-example"
+key_vault_name      = "kv-private-example-01"
+
+vnet_address_space             = ["10.10.0.0/16"]
+private_endpoint_subnet_prefix = "10.10.1.0/24"
+
+log_retention_days = 30
+
+tags = {
+  environment = "example"
+  managed_by  = "terraform"
+}
