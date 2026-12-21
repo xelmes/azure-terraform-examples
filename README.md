@@ -6,6 +6,7 @@ Small, working Terraform examples for common Azure security and FinOps setups. E
 | --- | --- |
 | [modules/key-vault](modules/key-vault/) | Key Vault module: public access off, Azure RBAC, purge protection, optional private endpoint and diagnostics. |
 | [modules/storage-account](modules/storage-account/) | Storage account module: no shared keys, TLS 1.2, versioning and soft delete, one private endpoint per sub-resource, optional containers and diagnostics. |
+| [modules/container-registry](modules/container-registry/) | Container registry module: Premium, no admin user, zone redundancy, retention, optional geo-replication, private endpoint and diagnostics. |
 | [budget-alerts](budget-alerts/) | Monthly subscription budget with alerts on actual and forecasted spend, delivered by e-mail through an action group. |
 
 ## Requirements

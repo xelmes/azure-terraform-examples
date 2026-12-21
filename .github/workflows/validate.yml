@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [budget-alerts, modules/key-vault, modules/storage-account]
+        example: [budget-alerts, modules/key-vault, modules/storage-account, modules/container-registry]
     defaults:
       run:
         working-directory: ${{ matrix.example }}
