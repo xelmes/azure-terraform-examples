@@ -1,0 +1,71 @@
+# spoke-network
+
+Spoke VNet of a hub and spoke topology: subnets with one NSG each, an optional default route to the hub firewall, peering in both directions and diagnostics sent to Log Analytics.
+
+## Usage
+
+```hcl
+module "spoke_app" {
+  source = "../../modules/spoke-network"
+
+  name                = "app-weu"
+  resource_group_name = "rg-app-network"
+  location            = "westeurope"
+  address_space       = ["10.1.0.0/22"]
+
+  subnets = {
+    "snet-app" = {
+      address_prefixes = ["10.1.0.0/24"]
+      delegation = {
+        name         = "app-service"
+        service_name = "Microsoft.Web/serverFarms"
+      }
+    }
+    "snet-private-endpoints" = {
+      address_prefixes = ["10.1.1.0/24"]
+      nsg_rules = [{
+        name                       = "AllowHttpsFromApp"
+        priority                   = 100
+        direction                  = "Inbound"
+        access                     = "Allow"
+        protocol                   = "Tcp"
+        destination_port_range     = "443"
+        source_address_prefixes    = ["10.1.0.0/24"]
+        destination_address_prefix = "*"
+      }]
+    }
+  }
+
+  firewall_private_ip    = module.hub.firewall_private_ip
+  use_firewall_dns_proxy = true
+
+  hub_vnet_id             = module.hub.vnet_id
+  hub_vnet_name           = module.hub.vnet_name
+  hub_resource_group_name = "rg-hub-network"
+
+  log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
+}
+```
+
+## Main variables
+
+| Name | Description | Default |
+| --- | --- | --- |
+| `address_space` | Address space of the spoke VNet. | required |
+| `subnets` | Map of subnet name to prefixes, `service_endpoints`, `private_endpoint_network_policies`, `default_outbound_access_enabled`, `delegation` and `nsg_rules`. | required |
+| `firewall_private_ip` | Hub firewall IP. When set, every subnet routes `0.0.0.0/0` to it. | `null` |
+| `use_firewall_dns_proxy` | Point the VNet DNS servers to the firewall DNS proxy. | `false` |
+| `hub_vnet_id`, `hub_vnet_name`, `hub_resource_group_name` | Hub VNet to peer with. | required |
+| `use_remote_gateways` | Use the hub gateway (and allow gateway transit on the hub side). | `false` |
+| `log_analytics_workspace_id` | Workspace for VNet and NSG diagnostics. | `null` |
+
+Outputs: `vnet_id`, `vnet_name`, `subnet_ids`, `nsg_ids`, `route_table_id`.
+
+The hub to spoke peering is created in the hub resource group with the same provider, so the hub must be in the same subscription (or pass a provider that can write there).
+
+## Security by default
+
+- Every subnet has an NSG with an explicit `DenyInternetInbound` rule at priority 4096, below all custom rules.
+- Subnets have no default outbound internet access.
+- With `firewall_private_ip`, all outbound traffic goes through the hub firewall and gateway route propagation is off, so on-premises routes cannot bypass it.
+- NSGs and route tables also apply to private endpoints (`private_endpoint_network_policies = "Enabled"`).
