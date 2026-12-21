@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars and fill in. Do not set environment here: the pipeline passes it as TF_VAR_environment.
+workload            = "shop"
+location            = "westeurope"
+hub_address_space   = "10.0.0.0/22"
+spoke_address_space = "10.1.0.0/22"
+
+admin_ssh_public_key = "ssh-ed25519 AAAA... replace-with-your-public-key"
+
+budget_amount       = 500
+budget_start_date   = "2027-01-01T00:00:00Z"
+budget_alert_emails = ["finops@example.com"]

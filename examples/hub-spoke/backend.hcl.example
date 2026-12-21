@@ -1,0 +1,6 @@
+# One file per environment, for example backend-dev.hcl. Pass it with: terraform init -backend-config=backend-dev.hcl
+resource_group_name  = "rg-tfstate-dev"
+storage_account_name = "sttfstatedev"
+container_name       = "tfstate"
+key                  = "hub-spoke.tfstate"
+use_azuread_auth     = true
