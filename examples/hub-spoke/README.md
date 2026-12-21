@@ -30,7 +30,7 @@ A complete root configuration that combines the modules of this repository: one 
 
 ## Environment from the pipeline
 
-`environment` has no default and is not in the tfvars file. The pipeline sets `TF_VAR_environment` from the stage name (`dev`, `test`, `prod`), so the same code gives `kv-shop-dev-euw-001-...` in the dev stage and `kv-shop-prod-euw-001-...` in the prod stage. See [pipelines](../../pipelines/).
+`environment` has no default and is not in the tfvars file. The pipeline sets `TF_VAR_environment` from the stage name (`dev`, `test`, `prod`), so the same code gives `rg-shop-dev-euw-001` in the dev stage and `rg-shop-prod-euw-001` in the prod stage. See [pipelines](../../pipelines/).
 
 ## Run it locally
 

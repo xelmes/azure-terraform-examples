@@ -1,0 +1,128 @@
+# Azure DevOps pipeline for examples/hub-spoke: plan, then apply after approval, stage by stage.
+#
+# Setup, once per environment (dev, test, prod):
+# - Service connection azure-<env>: Azure Resource Manager, workload identity federation (no secret).
+# - Variable group tfstate-<env>: TF_STATE_RESOURCE_GROUP, TF_STATE_STORAGE_ACCOUNT,
+#   ADMIN_SSH_PUBLIC_KEY, BUDGET_START_DATE, BUDGET_ALERT_EMAILS (JSON list, for example ["finops@example.com"]).
+# - Environment hub-spoke-<env> with an Approvals check: the apply job waits for it.
+
+trigger:
+  branches:
+    include: [main]
+
+pr: none
+
+parameters:
+  - name: environments
+    type: object
+    default: [dev, test, prod]
+
+variables:
+  terraformVersion: "1.6.6"
+  workingDirectory: examples/hub-spoke
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  # Stages run one after the other: test starts only when dev is applied.
+  - ${{ each env in parameters.environments }}:
+      - stage: ${{ env }}
+        displayName: ${{ env }}
+        variables:
+          - group: tfstate-${{ env }}
+        jobs:
+          - job: plan
+            displayName: Plan ${{ env }}
+            steps:
+              - checkout: self
+
+              - bash: |
+                  set -euo pipefail
+                  curl -sSfLo terraform.zip "https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip"
+                  sudo unzip -o -q terraform.zip -d /usr/local/bin && rm terraform.zip
+                  terraform version
+                displayName: Install Terraform
+
+              - task: AzureCLI@2
+                displayName: Terraform plan
+                inputs:
+                  azureSubscription: azure-${{ env }}
+                  addSpnToEnvironment: true # exposes servicePrincipalId, tenantId and idToken
+                  scriptType: bash
+                  scriptLocation: inlineScript
+                  workingDirectory: $(workingDirectory)
+                  inlineScript: |
+                    set -euo pipefail
+                    # The stage name gives the environment: dev, test or prod.
+                    export TF_VAR_environment="$(echo "$(System.StageName)" | tr '[:upper:]' '[:lower:]')"
+
+                    # Workload identity federation: Terraform signs in with the pipeline token, no client secret.
+                    export ARM_USE_OIDC=true
+                    export ARM_CLIENT_ID="$servicePrincipalId"
+                    export ARM_TENANT_ID="$tenantId"
+                    export ARM_OIDC_TOKEN="$idToken"
+                    export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+
+                    terraform init -input=false \
+                      -backend-config="resource_group_name=$TF_STATE_RESOURCE_GROUP" \
+                      -backend-config="storage_account_name=$TF_STATE_STORAGE_ACCOUNT" \
+                      -backend-config="container_name=tfstate" \
+                      -backend-config="key=hub-spoke.tfstate" \
+                      -backend-config="use_azuread_auth=true"
+                    terraform plan -input=false -out=tfplan
+                env:
+                  # Variable group values are upper cased in the environment, Terraform needs the exact names.
+                  TF_VAR_admin_ssh_public_key: $(ADMIN_SSH_PUBLIC_KEY)
+                  TF_VAR_budget_start_date: $(BUDGET_START_DATE)
+                  TF_VAR_budget_alert_emails: $(BUDGET_ALERT_EMAILS)
+
+              - publish: $(workingDirectory)/tfplan
+                artifact: tfplan-${{ env }}
+                displayName: Publish plan
+
+          # The deployment job waits for the approval set on the Azure DevOps environment.
+          - deployment: apply
+            displayName: Apply ${{ env }}
+            dependsOn: plan
+            environment: hub-spoke-${{ env }}
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - checkout: self
+
+                    - download: current
+                      artifact: tfplan-${{ env }}
+
+                    - bash: |
+                        set -euo pipefail
+                        curl -sSfLo terraform.zip "https://releases.hashicorp.com/terraform/$(terraformVersion)/terraform_$(terraformVersion)_linux_amd64.zip"
+                        sudo unzip -o -q terraform.zip -d /usr/local/bin && rm terraform.zip
+                      displayName: Install Terraform
+
+                    - task: AzureCLI@2
+                      displayName: Terraform apply
+                      inputs:
+                        azureSubscription: azure-${{ env }}
+                        addSpnToEnvironment: true
+                        scriptType: bash
+                        scriptLocation: inlineScript
+                        workingDirectory: $(workingDirectory)
+                        inlineScript: |
+                          set -euo pipefail
+                          export TF_VAR_environment="$(echo "$(System.StageName)" | tr '[:upper:]' '[:lower:]')"
+                          export ARM_USE_OIDC=true
+                          export ARM_CLIENT_ID="$servicePrincipalId"
+                          export ARM_TENANT_ID="$tenantId"
+                          export ARM_OIDC_TOKEN="$idToken"
+                          export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+
+                          terraform init -input=false \
+                            -backend-config="resource_group_name=$TF_STATE_RESOURCE_GROUP" \
+                            -backend-config="storage_account_name=$TF_STATE_STORAGE_ACCOUNT" \
+                            -backend-config="container_name=tfstate" \
+                            -backend-config="key=hub-spoke.tfstate" \
+                            -backend-config="use_azuread_auth=true"
+                          # Applies exactly the reviewed plan. It fails if the state changed since the plan.
+                          terraform apply -input=false "$(Pipeline.Workspace)/tfplan-${{ env }}/tfplan"

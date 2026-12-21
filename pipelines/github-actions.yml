@@ -1,0 +1,159 @@
+# GitHub Actions workflow for examples/hub-spoke. Copy it to .github/workflows/ in your repository.
+#
+# Setup, once per environment (dev, test, prod):
+# - GitHub environment <env>-plan (no reviewer) and <env> (required reviewers), each with the variables
+#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, TF_STATE_RESOURCE_GROUP, TF_STATE_STORAGE_ACCOUNT,
+#   ADMIN_SSH_PUBLIC_KEY, BUDGET_START_DATE, BUDGET_ALERT_EMAILS (JSON list, for example ["finops@example.com"]).
+# - On the Entra ID app or managed identity: a federated credential per GitHub environment
+#   (subject repo:<org>/<repo>:environment:<name>). No client secret.
+
+name: hub-spoke
+
+on:
+  push:
+    branches: [main]
+    paths: [examples/hub-spoke/**, modules/**]
+  workflow_dispatch:
+
+permissions:
+  id-token: write # OIDC token for Azure
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: "true"
+  ARM_USE_OIDC: "true"
+  TF_STATE_KEY: hub-spoke.tfstate
+
+defaults:
+  run:
+    working-directory: examples/hub-spoke
+
+jobs:
+  plan:
+    name: Plan ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        environment: [dev, test, prod]
+    environment: ${{ matrix.environment }}-plan
+    env:
+      # The environment of the job gives the Terraform environment.
+      TF_VAR_environment: ${{ matrix.environment }}
+      TF_VAR_admin_ssh_public_key: ${{ vars.ADMIN_SSH_PUBLIC_KEY }}
+      TF_VAR_budget_start_date: ${{ vars.BUDGET_START_DATE }}
+      TF_VAR_budget_alert_emails: ${{ vars.BUDGET_ALERT_EMAILS }}
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.6.6"
+          terraform_wrapper: false
+      - run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TF_STATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TF_STATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=${{ env.TF_STATE_KEY }}"
+          -backend-config="use_azuread_auth=true"
+      - run: terraform plan -input=false -out=tfplan
+      # The plan can hold sensitive values: keep it one day only.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ matrix.environment }}
+          path: examples/hub-spoke/tfplan
+          retention-days: 1
+
+  # One apply job per environment so they run in order: dev, then test, then prod.
+  # Each one waits for the reviewers of its GitHub environment.
+  apply-dev:
+    name: Apply dev
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: dev
+    env:
+      TF_VAR_environment: dev
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.6.6"
+          terraform_wrapper: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-dev
+          path: examples/hub-spoke
+      - run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TF_STATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TF_STATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=${{ env.TF_STATE_KEY }}"
+          -backend-config="use_azuread_auth=true"
+      # Applies exactly the reviewed plan. It fails if the state changed since the plan.
+      - run: terraform apply -input=false tfplan
+
+  apply-test:
+    name: Apply test
+    needs: apply-dev
+    runs-on: ubuntu-latest
+    environment: test
+    env:
+      TF_VAR_environment: test
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.6.6"
+          terraform_wrapper: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-test
+          path: examples/hub-spoke
+      - run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TF_STATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TF_STATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=${{ env.TF_STATE_KEY }}"
+          -backend-config="use_azuread_auth=true"
+      # Applies exactly the reviewed plan. It fails if the state changed since the plan.
+      - run: terraform apply -input=false tfplan
+
+  apply-prod:
+    name: Apply prod
+    needs: apply-test
+    runs-on: ubuntu-latest
+    environment: prod
+    env:
+      TF_VAR_environment: prod
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.6.6"
+          terraform_wrapper: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-prod
+          path: examples/hub-spoke
+      - run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TF_STATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TF_STATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=${{ env.TF_STATE_KEY }}"
+          -backend-config="use_azuread_auth=true"
+      # Applies exactly the reviewed plan. It fails if the state changed since the plan.
+      - run: terraform apply -input=false tfplan
