@@ -8,6 +8,7 @@ Small, working Terraform examples for common Azure security and FinOps setups. E
 | [modules/storage-account](modules/storage-account/) | Storage account module: no shared keys, TLS 1.2, versioning and soft delete, one private endpoint per sub-resource, optional containers and diagnostics. |
 | [modules/container-registry](modules/container-registry/) | Container registry module: Premium, no admin user, zone redundancy, retention, optional geo-replication, private endpoint and diagnostics. |
 | [modules/sql-database](modules/sql-database/) | Azure SQL module: Entra ID authentication only, TLS 1.2, databases as a map, audit to Log Analytics, private endpoint. |
+| [modules/postgresql-flexible](modules/postgresql-flexible/) | PostgreSQL flexible server module: private endpoint networking, Entra ID only, TLS 1.2, geo backups, optional zone redundant HA. |
 | [budget-alerts](budget-alerts/) | Monthly subscription budget with alerts on actual and forecasted spend, delivered by e-mail through an action group. |
 
 ## Requirements
