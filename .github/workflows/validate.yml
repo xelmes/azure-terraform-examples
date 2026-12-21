@@ -43,3 +43,6 @@ jobs:
           terraform_version: "~1.6"
       - run: terraform init -backend=false -input=false
       - run: terraform validate
+      # Modules with a tests/ folder also run their terraform tests.
+      - if: hashFiles(format('{0}/tests/*.tftest.hcl', matrix.dir)) != ''
+        run: terraform test
