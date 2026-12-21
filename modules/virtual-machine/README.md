@@ -8,12 +8,12 @@ Linux or Windows VM with a private network interface only, managed disks, a mana
 module "vm_jump" {
   source = "../../modules/virtual-machine"
 
-  name                = "vm-jump-01"
-  resource_group_name = "rg-app"
+  name                = "vm-shop-prod-euw-001"
+  resource_group_name = "rg-shop-prod-euw-001"
   location            = "westeurope"
   os_type             = "Linux"
   zone                = "1"
-  subnet_id           = module.spoke_app.subnet_ids["snet-vm"]
+  subnet_id           = module.spoke.subnet_ids["snet-vm"]
 
   source_image_reference = {
     publisher = "Canonical"

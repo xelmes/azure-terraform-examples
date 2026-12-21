@@ -7,8 +7,8 @@ A workspace-based Application Insights that is private by default: Entra ID auth
 ```hcl
 module "app_insights" {
   source              = "../../modules/application-insights"
-  name                = "appi-app-example"
-  resource_group_name = "rg-app-example"
+  name                = "appi-shop-prod-euw-001"
+  resource_group_name = "rg-shop-prod-euw-001"
   location            = "westeurope"
 
   log_analytics_workspace_id = module.log_analytics.id

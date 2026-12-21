@@ -7,8 +7,8 @@ An Azure SQL logical server with its databases, private by default: Entra ID aut
 ```hcl
 module "sql" {
   source              = "../../modules/sql-database"
-  name                = "sql-app-example-01"
-  resource_group_name = "rg-app-example"
+  name                = "sql-shop-prod-euw-001"
+  resource_group_name = "rg-shop-prod-euw-001"
   location            = "westeurope"
 
   entra_admin = {
@@ -27,7 +27,7 @@ module "sql" {
   }
 
   private_endpoint = {
-    subnet_id            = module.spoke.private_endpoint_subnet_id
+    subnet_id            = module.spoke.subnet_ids["snet-private-endpoints"]
     private_dns_zone_ids = [module.private_dns_zones.ids["privatelink.database.windows.net"]]
   }
 

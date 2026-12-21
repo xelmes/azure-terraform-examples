@@ -8,8 +8,8 @@ Hub VNet of a hub and spoke topology: the shared subnets, an optional Azure Fire
 module "hub" {
   source = "../../modules/hub-network"
 
-  name                = "hub-weu"
-  resource_group_name = "rg-hub-network"
+  name                = "hub-prod-euw-001"
+  resource_group_name = "rg-hub-prod-euw-001"
   location            = "westeurope"
   address_space       = ["10.0.0.0/22"]
 
@@ -40,7 +40,7 @@ module "hub" {
     }
   }
 
-  log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
+  log_analytics_workspace_id = module.log_analytics.id
 }
 ```
 

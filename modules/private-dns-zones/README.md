@@ -5,16 +5,16 @@ Creates the `privatelink.*` private DNS zones once, in the hub, and links them t
 ## Usage
 
 ```hcl
-module "dns" {
+module "private_dns_zones" {
   source = "../../modules/private-dns-zones"
 
-  resource_group_name = "rg-hub-network"
+  resource_group_name = "rg-hub-prod-euw-001"
   virtual_network_ids = {
     hub = module.hub.vnet_id
   }
 }
 
-# module.dns.ids["privatelink.blob.core.windows.net"]
+# module.private_dns_zones.ids["privatelink.blob.core.windows.net"]
 ```
 
 Link the hub VNet at least. When spokes use the hub firewall as DNS proxy (or a DNS resolver in the hub), the hub link is enough. Link a spoke directly only when it uses Azure DNS itself.

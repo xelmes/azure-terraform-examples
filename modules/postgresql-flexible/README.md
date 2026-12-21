@@ -7,8 +7,8 @@ An Azure Database for PostgreSQL flexible server, private by default: reached th
 ```hcl
 module "postgres" {
   source              = "../../modules/postgresql-flexible"
-  name                = "psql-app-example-01"
-  resource_group_name = "rg-app-example"
+  name                = "psql-shop-prod-euw-001"
+  resource_group_name = "rg-shop-prod-euw-001"
   location            = "westeurope"
 
   sku_name          = "GP_Standard_D2ds_v5"
@@ -21,7 +21,7 @@ module "postgres" {
   }
 
   private_endpoint = {
-    subnet_id            = module.spoke.private_endpoint_subnet_id
+    subnet_id            = module.spoke.subnet_ids["snet-private-endpoints"]
     private_dns_zone_ids = [module.private_dns_zones.ids["privatelink.postgres.database.azure.com"]]
   }
 

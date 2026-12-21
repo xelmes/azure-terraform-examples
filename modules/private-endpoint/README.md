@@ -8,13 +8,13 @@ Generic private endpoint for Azure services that have no dedicated module in thi
 module "pe_storage_blob" {
   source = "../../modules/private-endpoint"
 
-  name                 = "stapp001-blob"
-  resource_group_name  = "rg-app"
+  name                 = "stshopprodeuw001-blob"
+  resource_group_name  = "rg-shop-prod-euw-001"
   location             = "westeurope"
-  target_resource_id   = azurerm_storage_account.app.id
+  target_resource_id   = module.storage.id
   subresource_name     = "blob"
-  subnet_id            = module.spoke.subnet_ids["private-endpoints"]
-  private_dns_zone_ids = [module.dns.ids["privatelink.blob.core.windows.net"]]
+  subnet_id            = module.spoke.subnet_ids["snet-private-endpoints"]
+  private_dns_zone_ids = [module.private_dns_zones.ids["privatelink.blob.core.windows.net"]]
 }
 ```
 

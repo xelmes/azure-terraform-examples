@@ -7,14 +7,14 @@ An Azure Container Registry that is private by default: Premium SKU, no public a
 ```hcl
 module "acr" {
   source              = "../../modules/container-registry"
-  name                = "crappexample01"
-  resource_group_name = "rg-app-example"
+  name                = "crshopprodeuw001"
+  resource_group_name = "rg-shop-prod-euw-001"
   location            = "westeurope"
 
   georeplications = [{ location = "northeurope" }]
 
   private_endpoint = {
-    subnet_id            = module.spoke.private_endpoint_subnet_id
+    subnet_id            = module.spoke.subnet_ids["snet-private-endpoints"]
     private_dns_zone_ids = [module.private_dns_zones.ids["privatelink.azurecr.io"]]
   }
 

@@ -7,8 +7,8 @@ A Linux App Service plan and web app, private by default: HTTPS only, TLS 1.2, n
 ```hcl
 module "app" {
   source              = "../../modules/app-service"
-  name                = "app-example-01"
-  resource_group_name = "rg-app-example"
+  name                = "app-shop-prod-euw-001"
+  resource_group_name = "rg-shop-prod-euw-001"
   location            = "westeurope"
 
   sku_name     = "P1v3"
@@ -20,13 +20,13 @@ module "app" {
   app_settings = {
     DB_PASSWORD = "@Microsoft.KeyVault(SecretUri=${module.key_vault.vault_uri}secrets/db-password/)"
   }
-  application_insights_connection_string = azurerm_application_insights.this.connection_string
+  application_insights_connection_string = module.app_insights.connection_string
 
   slots = { staging = {} }
 
-  virtual_network_subnet_id = module.spoke.app_service_subnet_id
+  virtual_network_subnet_id = module.spoke.subnet_ids["snet-app"]
   private_endpoint = {
-    subnet_id            = module.spoke.private_endpoint_subnet_id
+    subnet_id            = module.spoke.subnet_ids["snet-private-endpoints"]
     private_dns_zone_ids = [module.private_dns_zones.ids["privatelink.azurewebsites.net"]]
   }
 

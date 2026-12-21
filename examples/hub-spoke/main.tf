@@ -91,9 +91,9 @@ module "private_dns_zones" {
   resource_group_name = azurerm_resource_group.hub.name
   tags                = module.naming_hub.tags
 
+  # The spoke resolves through the firewall DNS proxy, so the hub link is enough.
   virtual_network_ids = {
-    hub   = module.hub.vnet_id
-    spoke = module.spoke.vnet_id
+    hub = module.hub.vnet_id
   }
 }
 

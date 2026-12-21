@@ -7,14 +7,14 @@ A Key Vault that is private by default: no public access, Azure RBAC, purge prot
 ```hcl
 module "key_vault" {
   source              = "../../modules/key-vault"
-  name                = "kv-app-example-01"
-  resource_group_name = "rg-app-example"
+  name                = "kv-shop-prod-euw-001"
+  resource_group_name = "rg-shop-prod-euw-001"
   location            = "westeurope"
 
   admin_principal_ids = [data.azurerm_client_config.current.object_id]
 
   private_endpoint = {
-    subnet_id            = module.spoke.private_endpoint_subnet_id
+    subnet_id            = module.spoke.subnet_ids["snet-private-endpoints"]
     private_dns_zone_ids = [module.private_dns_zones.ids["privatelink.vaultcore.azure.net"]]
   }
 

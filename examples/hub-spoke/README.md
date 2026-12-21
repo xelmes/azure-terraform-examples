@@ -18,7 +18,7 @@ A complete root configuration that combines the modules of this repository: one 
 |                                    |        |  snet-vm                                 |
 |  log-hub-<env>-euw-001 + AMPLS     |        |    vm-shop-<env>-euw-001 (no public IP)  |
 |  privatelink.* DNS zones           |        |                                          |
-|  (linked to hub and spoke)         |        |  appi-shop-...   budget-shop-...         |
+|  (linked to the hub VNet)          |        |  appi-shop-...   budget-shop-...         |
 +------------------------------------+        |  rt-shop-...: 0.0.0.0/0 -> firewall      |
                                               +------------------------------------------+
 ```
@@ -69,4 +69,5 @@ Outputs: `names`, `firewall_private_ip`, `app_default_hostname`, `key_vault_uri`
 - Globally unique names (`kv`, `st`, `app`) end with a 4 character suffix taken from a hash of the subscription ID: stable between runs, different between subscriptions.
 - The Azure Firewall private IP is the fourth address of its subnet. The example computes it with `cidrhost` so the spoke route table is known at plan time on the first apply.
 - The identity that runs Terraform gets `Key Vault Administrator` on the vault, and the web app gets `Key Vault Secrets User`.
+- Public access is off on the services. Run Terraform from an agent that can reach the private endpoints (a self-hosted agent in a network peered with the hub), or the storage data plane calls fail.
 - The VM has no public IP. Reach it from a network connected to the hub (VPN, ExpressRoute) and sign in with Entra ID (`az ssh vm`).

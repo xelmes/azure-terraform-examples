@@ -7,15 +7,15 @@ A Log Analytics workspace that is private by default: no shared keys, no public 
 ```hcl
 module "log_analytics" {
   source              = "../../modules/log-analytics"
-  name                = "log-hub-example"
-  resource_group_name = "rg-hub-example"
+  name                = "log-hub-prod-euw-001"
+  resource_group_name = "rg-hub-prod-euw-001"
   location            = "westeurope"
 
   retention_in_days = 30
   daily_quota_gb    = 5
 
   private_endpoint = {
-    subnet_id = module.hub.private_endpoint_subnet_id
+    subnet_id = module.hub.subnet_ids["private_endpoints"]
     private_dns_zone_ids = [
       module.private_dns_zones.ids["privatelink.monitor.azure.com"],
       module.private_dns_zones.ids["privatelink.oms.opinsights.azure.com"],

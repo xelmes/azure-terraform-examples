@@ -9,8 +9,8 @@ data "azurerm_subscription" "current" {}
 
 module "budget" {
   source              = "../../modules/budget-alerts"
-  name                = "budget-monthly"
-  resource_group_name = "rg-hub-example"
+  name                = "budget-shop-prod-euw-001"
+  resource_group_name = "rg-hub-prod-euw-001"
 
   scope_id   = data.azurerm_subscription.current.id
   amount     = 1000

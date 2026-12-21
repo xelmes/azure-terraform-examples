@@ -7,8 +7,8 @@ A storage account that is private by default: no public access, no shared keys, 
 ```hcl
 module "storage" {
   source              = "../../modules/storage-account"
-  name                = "stappexample01"
-  resource_group_name = "rg-app-example"
+  name                = "stshopprodeuw001"
+  resource_group_name = "rg-shop-prod-euw-001"
   location            = "westeurope"
 
   account_replication_type = "ZRS"
@@ -16,11 +16,11 @@ module "storage" {
 
   private_endpoints = {
     blob = {
-      subnet_id            = module.spoke.private_endpoint_subnet_id
+      subnet_id            = module.spoke.subnet_ids["snet-private-endpoints"]
       private_dns_zone_ids = [module.private_dns_zones.ids["privatelink.blob.core.windows.net"]]
     }
     file = {
-      subnet_id            = module.spoke.private_endpoint_subnet_id
+      subnet_id            = module.spoke.subnet_ids["snet-private-endpoints"]
       private_dns_zone_ids = [module.private_dns_zones.ids["privatelink.file.core.windows.net"]]
     }
   }

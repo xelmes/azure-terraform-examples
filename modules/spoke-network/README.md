@@ -5,11 +5,11 @@ Spoke VNet of a hub and spoke topology: subnets with one NSG each, an optional d
 ## Usage
 
 ```hcl
-module "spoke_app" {
+module "spoke" {
   source = "../../modules/spoke-network"
 
-  name                = "app-weu"
-  resource_group_name = "rg-app-network"
+  name                = "shop-prod-euw-001"
+  resource_group_name = "rg-shop-prod-euw-001"
   location            = "westeurope"
   address_space       = ["10.1.0.0/22"]
 
@@ -41,9 +41,9 @@ module "spoke_app" {
 
   hub_vnet_id             = module.hub.vnet_id
   hub_vnet_name           = module.hub.vnet_name
-  hub_resource_group_name = "rg-hub-network"
+  hub_resource_group_name = "rg-hub-prod-euw-001"
 
-  log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
+  log_analytics_workspace_id = module.log_analytics.id
 }
 ```
 
